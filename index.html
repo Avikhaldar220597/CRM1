@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍫 CocoaFlow CRM: Real Chocolate, Real Happiness (Firebase)</title>
+    <style>
+        /* --- CSS for Glassmorphism & Chocolate Theme (Same as before) --- */
+        :root {
+            --color-primary-brown: #4A2C2A; /* Deep Chocolate */
+            --color-secondary-cream: #F5EBE0; /* White Chocolate/Cream */
+            --color-accent-gold: #FFD700; /* Rich Gold (Won) */
+            --color-lost-crimson: #B22222; /* Lost Crimson */
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --card-bg: rgba(255, 255, 255, 0.15);
+            --border-color: rgba(255, 255, 255, 0.3);
+            --shadow-light: 0 4px 30px rgba(0, 0, 0, 0.1);
+            --shadow-dark: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', sans-serif; }
+
+        body {
+            background: linear-gradient(135deg, #654321 0%, #4A2C2A 50%, #291C18 100%);
+            color: var(--color-secondary-cream);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        header { text-align: center; margin-bottom: 30px; }
+
+        h1 {
+            color: var(--color-accent-gold);
+            font-size: 2.5em;
+            text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+        }
+
+        #lead-capture {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 20px;
+            background: var(--glass-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-dark);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        #lead-capture h2 {
+            color: var(--color-secondary-cream);
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        #lead-capture input, #lead-capture button {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.8);
+            color: var(--color-primary-brown);
+            font-size: 1em;
+        }
+
+        #capture-btn {
+            background-color: var(--color-primary-brown);
+            color: var(--color-secondary-cream);
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        #capture-btn:hover { background-color: #654321; }
+
+        #pipeline-board {
+            display: flex;
+            overflow-x: auto;
+            gap: 20px;
+            padding: 10px 0;
+            min-height: 400px; /* Ensure visibility even if empty */
+        }
+
+        .pipeline-column {
+            min-width: 300px;
+            background: var(--glass-bg);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-dark);
+            padding: 15px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            flex-shrink: 0;
+        }
+
+        .column-header {
+            font-size: 1.3em;
+            font-weight: 600;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid var(--color-secondary-cream);
+            color: var(--color-accent-gold);
+        }
+
+        .lead-card {
+            background: var(--card-bg);
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .lead-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-light), 0 0 10px var(--color-accent-gold);
+        }
+
+        .card-name { font-weight: 700; color: var(--color-secondary-cream); margin-bottom: 5px; }
+        .card-email { font-size: 0.9em; color: rgba(255, 255, 255, 0.7); }
+        .lead-card.status-Won { border: 2px solid var(--color-accent-gold); background: rgba(255, 215, 0, 0.1); }
+        .lead-card.status-Lost { border: 2px solid var(--color-lost-crimson); background: rgba(178, 34, 34, 0.1); }
+
+        .modal {
+            position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto;
+            background-color: rgba(0, 0, 0, 0.7); display: none; justify-content: center; align-items: center;
+        }
+
+        .modal-content {
+            background: var(--glass-bg); backdrop-filter: blur(20px); border-radius: 20px; border: 2px solid var(--border-color);
+            padding: 40px; width: 80%; max-width: 500px; box-shadow: var(--shadow-dark); color: var(--color-secondary-cream);
+        }
+
+        .close-btn { float: right; font-size: 28px; font-weight: bold; color: var(--color-secondary-cream); cursor: pointer; }
+        .close-btn:hover { color: var(--color-accent-gold); }
+        .modal-content h3 { border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px; color: var(--color-accent-gold); }
+        .phase-control { margin-top: 20px; padding-top: 15px; border-top: 1px solid var(--border-color); }
+        .phase-control label { display: block; margin-bottom: 10px; cursor: pointer; }
+        .phase-control input[type="checkbox"] { margin-right: 10px; width: auto; }
+
+        #save-status-btn {
+            margin-top: 15px; background-color: var(--color-accent-gold); color: var(--color-primary-brown);
+            font-weight: bold; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; transition: opacity 0.3s;
+        }
+        #save-status-btn:hover { opacity: 0.9; }
+
+        .loading-indicator { text-align: center; padding: 50px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🍫 CocoaFlow CRM</h1>
+        <p>Real Chocolate, Real Happiness - B2B Pipeline (Firebase)</p>
+    </header>
+
+    <section id="lead-capture">
+        <h2>Simulate "I want to order"</h2>
+        <input type="text" id="lead-name" placeholder="Contact Name" required>
+        <input type="email" id="lead-email" placeholder="Email Address" required>
+        <button id="capture-btn">Save Lead</button>
+        <p id="capture-message" style="color: var(--color-accent-gold); margin-top: 10px;"></p>
+    </section>
+
+    <main id="pipeline-board">
+        <div class="loading-indicator">Loading leads from Firestore...</div>
+        </main>
+
+    <div id="lead-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h3>Lead Details: <span id="modal-lead-name"></span></h3>
+            <p><strong>Email:</strong> <span id="modal-lead-email"></span></p>
+            <p><strong>Current Status:</strong> <span id="modal-lead-status"></span></p>
+
+            <div class="phase-control">
+                <h4>Move Lead To:</h4>
+                <div id="movement-options">
+                    </div>
+                <button id="save-status-btn" data-lead-id="">Save Status</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+        import { getFirestore, collection, addDoc, doc, updateDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+        // --- 2. YOUR FIREBASE CONFIGURATION ---
+        // REPLACE THESE PLACEHOLDERS with your project's config from the Firebase Console
+        const firebaseConfig = {
+            apiKey: "AIzaSyBjFUwBkk2JRW-Qy5obWjPKjHKA8uhYhXA",
+            authDomain: "crm-to-do-2d268.firebaseapp.com",
+            projectId: "crm-to-do-2d268",
+            storageBucket: "crm-to-do-2d268.firebasestorage.app",
+            messagingSenderId: "132114869404",
+            appId: "1:132114869404:web:d4c00c9f32820e7a5e1159"
+        };
+        // ------------------------------------
+        
+        // --- 3. Initialize Firebase & Firestore ---
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const leadsCollection = collection(db, 'leads'); // Hardcoded collection name
+
+        // --- Constants & DOM Elements ---
+        const phases = ["New Lead", "Contacted", "Qualified", "Proposal Sent", "Won", "Lost"];
+        const pipelineBoard = document.getElementById('pipeline-board');
+        const modal = document.getElementById('lead-modal');
+        const saveStatusBtn = document.getElementById('save-status-btn');
+        const captureMessage = document.getElementById('capture-message');
+        const leadNameInput = document.getElementById('lead-name');
+        const leadEmailInput = document.getElementById('lead-email');
+
+        // --- Utility Functions ---
+
+        function createLeadCard(lead) {
+            const card = document.createElement('div');
+            // 'id' is the Firestore Document ID
+            card.className = `lead-card status-${lead.status.replace(/\s/g, '-')}`;
+            card.setAttribute('data-id', lead.id);
+            card.innerHTML = `
+                <div class="card-name">${lead.name}</div>
+                <div class="card-email">${lead.email}</div>
+            `;
+            card.addEventListener('click', () => openModal(lead));
+            return card;
+        }
+
+        // --- Lead Capture (Create) Logic ---
+
+        document.getElementById('capture-btn').addEventListener('click', async () => {
+            const name = leadNameInput.value.trim();
+            const email = leadEmailInput.value.trim();
+
+            if (!name || !email) {
+                captureMessage.textContent = 'Please enter both Name and Email.';
+                return;
+            }
+
+            try {
+                // Add a new document to the 'leads' collection
+                await addDoc(leadsCollection, {
+                    name: name,
+                    email: email,
+                    status: 'New Lead', // Default status for new leads
+                    createdAt: new Date()
+                });
+
+                captureMessage.textContent = `New Lead "${name}" saved to Firestore!`;
+                leadNameInput.value = '';
+                leadEmailInput.value = '';
+            } catch (e) {
+                console.error("Error adding document: ", e);
+                captureMessage.textContent = `Error: Could not save lead. Check console.`;
+            }
+            setTimeout(() => captureMessage.textContent = '', 3000);
+        });
+
+        // --- Real-time Rendering (Read) Logic ---
+
+        function renderPipeline(leadsData) {
+            pipelineBoard.innerHTML = ''; // Clear board
+            
+            // 1. Create the columns
+            phases.forEach(phase => {
+                const column = document.createElement('div');
+                column.className = 'pipeline-column';
+                column.setAttribute('data-phase', phase);
+
+                const header = document.createElement('div');
+                header.className = 'column-header';
+                header.textContent = phase;
+                column.appendChild(header);
+
+                const cardContainer = document.createElement('div');
+                cardContainer.id = `column-${phase.replace(/\s/g, '-')}`;
+                column.appendChild(cardContainer);
+
+                pipelineBoard.appendChild(column);
+            });
+
+            // 2. Populate the columns with lead cards
+            leadsData.forEach(lead => {
+                const card = createLeadCard(lead);
+                const container = document.getElementById(`column-${lead.status.replace(/\s/g, '-')}`);
+                if (container) {
+                    container.appendChild(card);
+                }
+            });
+        }
+        
+        // Listen for real-time updates from Firestore
+        onSnapshot(leadsCollection, (snapshot) => {
+            const leadsData = [];
+            snapshot.forEach(doc => {
+                leadsData.push({
+                    id: doc.id,
+                    ...doc.data()
+                });
+            });
+            renderPipeline(leadsData);
+        }, (error) => {
+            console.error("Error listening to Firestore:", error);
+            pipelineBoard.innerHTML = `<div class="loading-indicator" style="color: ${getComputedStyle(document.body).getPropertyValue('--color-lost-crimson')}">Error loading leads: Check Firebase rules and configuration.</div>`;
+        });
+
+        // --- Modal & Movement (Update) Logic ---
+
+        function openModal(lead) {
+            document.getElementById('modal-lead-name').textContent = lead.name;
+            document.getElementById('modal-lead-email').textContent = lead.email;
+            document.getElementById('modal-lead-status').textContent = lead.status;
+            saveStatusBtn.setAttribute('data-lead-id', lead.id);
+
+            const movementOptions = document.getElementById('movement-options');
+            movementOptions.innerHTML = '';
+
+            const currentIndex = phases.indexOf(lead.status);
+            const possibleMoves = [];
+            
+            if (lead.status !== 'Won' && lead.status !== 'Lost') {
+                if (currentIndex < phases.length - 3) {
+                     possibleMoves.push(phases[currentIndex + 1]);
+                }
+                if (currentIndex >= phases.indexOf("Contacted") && currentIndex < phases.indexOf("Won")) {
+                    possibleMoves.push('Won');
+                    possibleMoves.push('Lost');
+                } else if (lead.status === 'New Lead' && currentIndex < phases.length - 1) {
+                    possibleMoves.push(phases[currentIndex + 1]);
+                }
+            }
+
+            possibleMoves.filter(p => p !== lead.status).forEach(phase => {
+                const label = document.createElement('label');
+                label.innerHTML = `<input type="checkbox" name="next_phase" value="${phase}"> Move to **${phase}**`;
+                movementOptions.appendChild(label);
+            });
+            
+            if (possibleMoves.length === 0) {
+                 movementOptions.innerHTML = `<p>This lead is ${lead.status}. No further phase movement required.</p>`;
+                 saveStatusBtn.style.display = 'none';
+            } else {
+                 saveStatusBtn.style.display = 'block';
+            }
+
+            modal.style.display = 'flex';
+        }
+
+        // Close modal handlers
+        document.querySelector('.close-btn').addEventListener('click', () => {
+            modal.style.display = 'none';
+        });
+
+        window.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+
+        // Save Status Button Handler
+        saveStatusBtn.addEventListener('click', async () => {
+            const leadId = saveStatusBtn.getAttribute('data-lead-id');
+            const checkedBoxes = document.querySelectorAll('#movement-options input[type="checkbox"]:checked');
+
+            if (checkedBoxes.length !== 1) {
+                alert('Please select exactly ONE phase to move the lead to.');
+                return;
+            }
+
+            const newStatus = checkedBoxes[0].value;
+            const leadRef = doc(db, 'leads', leadId);
+
+            try {
+                // Update the document in Firestore
+                await updateDoc(leadRef, {
+                    status: newStatus
+                });
+                console.log(`Lead ${leadId} updated to ${newStatus}`);
+                modal.style.display = 'none';
+                // onSnapshot will automatically re-render the pipeline
+            } catch (e) {
+                console.error("Error updating document: ", e);
+                alert('Error updating status in Firestore.');
+            }
+        });
+
+    </script>
+</body>
+</html>
